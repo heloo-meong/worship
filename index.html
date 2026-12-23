@@ -3,174 +3,598 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>🎵 Request Lagu</title>
+<title>Request Lagu · Jemaat & Host</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
+  * { margin:0; padding:0; box-sizing:border-box; font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; }
   body {
-    font-family: system-ui, sans-serif;
-    background: #1e3c72; color: #fff;
-    min-height: 100vh; padding: 15px;
+    background: linear-gradient(135deg, #0f1a2e 0%, #1a2942 100%);
+    min-height:100vh; color:#e0ecff; padding:1rem;
+    display:flex; justify-content:center; align-items:flex-start;
   }
-  .container { max-width: 600px; margin: 0 auto; }
-  h1 { text-align: center; font-size: 1.5rem; margin-bottom: 15px; }
-  .debug {
-    background: #000; color: #0f0; font-family: monospace;
-    font-size: 0.75rem; padding: 10px; border-radius: 8px;
-    margin-bottom: 15px; max-height: 150px; overflow-y: auto;
-    white-space: pre-wrap; word-break: break-all;
+  .app { width:100%; max-width:960px; }
+
+  /* ===== HEADER ===== */
+  .header {
+    background: rgba(18,25,40,0.9); backdrop-filter:blur(12px);
+    border-radius:1.5rem 1.5rem 0 0; padding:1.2rem 1.8rem;
+    border:1px solid rgba(100,150,255,0.15); border-bottom:none;
+    display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;
   }
-  .card {
-    background: rgba(255,255,255,0.12); border-radius: 12px;
-    padding: 15px; margin-bottom: 15px;
+  .header h1 { font-size:1.3rem; font-weight:600; display:flex; align-items:center; gap:0.6rem; }
+  .header h1 .icon { font-size:1.6rem; }
+  .badge {
+    font-size:0.75rem; padding:0.35rem 0.9rem; border-radius:40px;
+    background:#1e2b3f; border:1px solid #2a3f5a; color:#a0c0e0;
+    display:flex; align-items:center; gap:6px;
   }
-  input, textarea, button {
-    width: 100%; padding: 12px; border-radius: 8px; border: none;
-    font-size: 1rem; margin-bottom: 8px; font-family: inherit;
+  .badge .dot { width:8px; height:8px; border-radius:50%; background:#3acf7a; box-shadow:0 0 8px #3acf7a; animation:pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* ===== ROLE TABS ===== */
+  .role-tabs {
+    display:flex; background:#0e1625; border-left:1px solid rgba(100,150,255,0.15);
+    border-right:1px solid rgba(100,150,255,0.15);
   }
-  input, textarea { background: #fff; color: #333; }
-  button { background: #ff6b6b; color: #fff; font-weight: 700; cursor: pointer; }
-  button:active { background: #ff5252; }
-  .song-item {
-    background: rgba(255,255,255,0.15); padding: 12px;
-    border-radius: 8px; margin-bottom: 8px;
+  .role-tab {
+    flex:1; padding:1rem; text-align:center; cursor:pointer;
+    font-weight:600; font-size:0.95rem; color:#5c7a9e;
+    transition:0.2s; border-bottom:3px solid transparent; user-select:none;
   }
-  .song-title { font-weight: 700; }
-  .song-meta { font-size: 0.8rem; opacity: 0.85; margin-top: 4px; }
-  .counter { text-align: center; font-size: 0.9rem; margin-bottom: 10px; }
-  .empty { text-align: center; opacity: 0.6; padding: 20px; }
+  .role-tab:hover { color:#a0c0e0; background:#131f30; }
+  .role-tab.active { color:#2d8cff; border-bottom-color:#2d8cff; background:#131f30; }
+  .role-tab .sub { font-size:0.7rem; font-weight:400; display:block; opacity:0.7; margin-top:2px; }
+
+  /* ===== PANEL ===== */
+  .panel {
+    background:rgba(18,25,40,0.9); backdrop-filter:blur(12px);
+    border-radius:0 0 1.5rem 1.5rem; padding:1.8rem;
+    border:1px solid rgba(100,150,255,0.15); border-top:none;
+    min-height:60vh;
+  }
+  .panel.hidden { display:none; }
+
+  /* ===== FORM ===== */
+  .form-group { margin-bottom:1.2rem; }
+  .form-group label { display:block; font-size:0.85rem; color:#8aa6cc; margin-bottom:0.5rem; font-weight:500; }
+  .form-group input, .form-group textarea, .form-group select {
+    width:100%; padding:0.85rem 1.1rem; border-radius:0.9rem;
+    border:1px solid #2b3f5c; background:#0e1625; color:#e0ecff;
+    font-size:0.95rem; outline:none; transition:0.2s; font-family:inherit;
+  }
+  .form-group input:focus, .form-group textarea:focus, .form-group select:focus {
+    border-color:#2d8cff; box-shadow:0 0 0 3px rgba(45,140,255,0.15);
+  }
+  .form-group textarea { resize:vertical; min-height:70px; }
+  .form-group input::placeholder, .form-group textarea::placeholder { color:#4f6c8c; }
+
+  .btn {
+    background:linear-gradient(135deg,#2d8cff,#1e6bd6); border:none;
+    color:white; padding:0.9rem 1.8rem; border-radius:0.9rem;
+    font-size:0.95rem; font-weight:600; cursor:pointer; transition:0.15s;
+    box-shadow:0 6px 14px rgba(45,140,255,0.3);
+  }
+  .btn:hover { transform:translateY(-1px); box-shadow:0 8px 20px rgba(45,140,255,0.4); }
+  .btn:active { transform:translateY(0); }
+  .btn:disabled { background:#2a3f5a; box-shadow:none; cursor:not-allowed; opacity:0.5; }
+  .btn-full { width:100%; }
+  .btn-danger { background:linear-gradient(135deg,#e74c3c,#c0392b); box-shadow:0 6px 14px rgba(231,76,60,0.3); }
+  .btn-success { background:linear-gradient(135deg,#27ae60,#1e8449); box-shadow:0 6px 14px rgba(39,174,96,0.3); }
+  .btn-small { padding:0.5rem 0.9rem; font-size:0.8rem; border-radius:0.7rem; }
+
+  /* ===== DAFTAR LAGU ===== */
+  .section-title {
+    display:flex; justify-content:space-between; align-items:center;
+    margin-bottom:1.2rem; padding-bottom:0.8rem;
+    border-bottom:1px solid rgba(100,150,255,0.15);
+  }
+  .section-title h2 { font-size:1.1rem; font-weight:600; }
+  .section-title .count {
+    font-size:0.75rem; background:#1e2b3f; padding:0.3rem 0.8rem;
+    border-radius:30px; color:#a0c0e0;
+  }
+
+  .song-list { display:flex; flex-direction:column; gap:0.9rem; }
+
+  .song-card {
+    background:#141f30; border:1px solid #22324a; border-radius:1rem;
+    padding:1.1rem 1.3rem; transition:0.2s; position:relative;
+    animation:slideIn 0.25s ease;
+  }
+  @keyframes slideIn { from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:translateY(0)} }
+  .song-card:hover { border-color:#2d8cff40; }
+  .song-card.played { opacity:0.55; background:#0f1723; }
+  .song-card.played .song-title { text-decoration:line-through; }
+
+  .song-top { display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; margin-bottom:0.6rem; }
+  .song-title { font-size:1.05rem; font-weight:600; color:#e6f0ff; margin-bottom:0.3rem; }
+  .song-artist { font-size:0.85rem; color:#8aa6cc; }
+  .song-status {
+    font-size:0.7rem; padding:0.3rem 0.7rem; border-radius:30px;
+    font-weight:600; white-space:nowrap;
+  }
+  .status-pending { background:#3a2a10; color:#f0b040; border:1px solid #5a4018; }
+  .status-played { background:#103a20; color:#40d080; border:1px solid #1a5a30; }
+  .song-meta { display:flex; flex-wrap:wrap; gap:0.8rem; font-size:0.75rem; color:#6a86aa; margin-top:0.5rem; }
+  .song-meta span { display:flex; align-items:center; gap:4px; }
+  .song-actions { display:flex; gap:0.5rem; margin-top:0.9rem; flex-wrap:wrap; }
+
+  .empty-state { text-align:center; padding:3rem 1rem; color:#4d6a8f; font-style:italic; font-size:0.9rem; }
+
+  /* ===== HOST LOGIN ===== */
+  .host-gate {
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:3rem 1rem; text-align:center; gap:1.2rem;
+  }
+  .host-gate .lock { font-size:3rem; opacity:0.6; }
+  .host-gate h3 { font-size:1.2rem; }
+  .host-gate p { color:#8aa6cc; font-size:0.9rem; max-width:400px; }
+  .host-gate input { max-width:260px; text-align:center; }
+
+  /* ===== TOAST ===== */
+  .toast-container { position:fixed; top:1.5rem; right:1.5rem; z-index:9999; display:flex; flex-direction:column; gap:0.6rem; }
+  .toast {
+    background:#1a2942; border:1px solid #2d8cff; border-radius:0.9rem;
+    padding:0.9rem 1.3rem; color:#e0ecff; font-size:0.85rem;
+    box-shadow:0 10px 30px rgba(0,0,0,0.5); animation:toastIn 0.3s ease;
+    display:flex; align-items:center; gap:0.6rem; max-width:320px;
+  }
+  @keyframes toastIn { from{opacity:0; transform:translateX(30px)} to{opacity:1; transform:translateX(0)} }
+  .toast.success { border-color:#27ae60; }
+  .toast.error { border-color:#e74c3c; }
+
+  @media (max-width:600px) {
+    body { padding:0.5rem; }
+    .header { padding:1rem 1.2rem; }
+    .panel { padding:1.2rem; }
+    .role-tab { padding:0.8rem 0.5rem; font-size:0.85rem; }
+    .song-card { padding:0.9rem; }
+    .song-actions { flex-direction:column; }
+    .song-actions .btn { width:100%; }
+  }
 </style>
 </head>
 <body>
-<div class="container">
-  <h1>🎵 Request Lagu</h1>
+<div class="app">
 
-  <div class="debug" id="debug">Memulai...</div>
-
-  <div class="card">
-    <input id="songTitle" placeholder="Judul Lagu *" maxlength="100">
-    <input id="songArtist" placeholder="Penyanyi (opsional)" maxlength="80">
-    <textarea id="songNote" rows="2" placeholder="Catatan (opsional)" maxlength="150"></textarea>
-    <button onclick="submitRequest()">🎤 Kirim Request</button>
+  <!-- HEADER -->
+  <div class="header">
+    <h1><span class="icon">🎵</span> Request Lagu Jemaat</h1>
+    <div class="badge"><span class="dot"></span> <span id="connStatus">menghubungkan...</span></div>
   </div>
 
-  <div class="counter" id="counter">Memuat...</div>
-  <div id="songList"></div>
+  <!-- ROLE TABS -->
+  <div class="role-tabs">
+    <div class="role-tab active" data-role="jemaat" id="tabJemaat">
+      👥 Jemaat
+      <span class="sub">Request lagu</span>
+    </div>
+    <div class="role-tab" data-role="host" id="tabHost">
+      🎤 Host / Worship Leader
+      <span class="sub">Kelola & tandai lagu</span>
+    </div>
+  </div>
+
+  <!-- ================= PANEL JEMAAT ================= -->
+  <div class="panel" id="panelJemaat">
+    <div class="form-group">
+      <label>Nama Anda</label>
+      <input type="text" id="jemaatNama" placeholder="mis. Budi / Keluarga Sitorus" maxlength="40" autocomplete="off">
+    </div>
+    <div class="form-group">
+      <label>Judul Lagu <span style="color:#e74c3c">*</span></label>
+      <input type="text" id="jemaatJudul" placeholder="mis. Bapa Yang Kekal" maxlength="120" autocomplete="off">
+    </div>
+    <div class="form-group">
+      <label>Penyanyi / Pencipta <span style="color:#6a86aa; font-weight:400">(opsional)</span></label>
+      <input type="text" id="jemaatArtis" placeholder="mis. JPCC Worship" maxlength="80" autocomplete="off">
+    </div>
+    <div class="form-group">
+      <label>Catatan / Alasan <span style="color:#6a86aa; font-weight:400">(opsional)</span></label>
+      <textarea id="jemaatCatatan" placeholder="mis. untuk ibadah pemuda, atau titipan dari om..." maxlength="200"></textarea>
+    </div>
+    <button class="btn btn-full" id="btnRequest">📨 Kirim Request Lagu</button>
+
+    <div class="section-title" style="margin-top:2rem;">
+      <h2>📋 Lagu yang Di-request</h2>
+      <span class="count" id="jemaatCount">0 lagu</span>
+    </div>
+    <div class="song-list" id="jemaatList">
+      <div class="empty-state">Belum ada request. Jadilah yang pertama! 🎶</div>
+    </div>
+  </div>
+
+  <!-- ================= PANEL HOST ================= -->
+  <div class="panel hidden" id="panelHost">
+    <!-- GATE: login host -->
+    <div id="hostGate" class="host-gate">
+      <div class="lock">🔒</div>
+      <h3>Akses Host</h3>
+      <p>Masukkan kode host untuk membuka panel pengelolaan lagu. Kode default: <code style="background:#0e1625;padding:2px 8px;border-radius:6px;">worship2024</code></p>
+      <input type="password" id="hostCode" placeholder="Kode host" autocomplete="off">
+      <button class="btn" id="btnUnlockHost">🔓 Buka Panel Host</button>
+    </div>
+
+    <!-- PANEL HOST (setelah unlock) -->
+    <div id="hostContent" style="display:none;">
+      <div class="section-title">
+        <h2>🎤 Daftar Request Lagu</h2>
+        <span class="count" id="hostCount">0 lagu</span>
+      </div>
+      <div class="song-list" id="hostList">
+        <div class="empty-state">Belum ada request lagu.</div>
+      </div>
+      <button class="btn btn-danger btn-small" id="btnResetAll" style="margin-top:1.5rem;">🗑️ Hapus Semua Request</button>
+    </div>
+  </div>
+
 </div>
 
+<div class="toast-container" id="toasts"></div>
+
 <script>
-// === LOG KE LAYAR ===
-const debugEl = document.getElementById('debug');
-let debugLines = [];
-function log(msg) {
-  const time = new Date().toLocaleTimeString('id-ID');
-  debugLines.push(`[${time}] ${msg}`);
-  if (debugLines.length > 20) debugLines.shift();
-  debugEl.textContent = debugLines.join('\n');
-}
+(function(){
+  // ============================================================
+  // KONFIGURASI
+  // ============================================================
+  const BROKER_URL = 'wss://broker.hivemq.com:8884/mqtt';
+  const TOPIC_SONGS = 'jemaat/request/lagu/9f8a2c1d';   // topik untuk sinkron lagu
+  const TOPIC_RESET = 'jemaat/request/reset/9f8a2c1d';  // topik reset
+  const HOST_CODE = 'worship2024';                        // ganti sesuai kebutuhan
 
-log('Script mulai');
+  // ============================================================
+  // STATE
+  // ============================================================
+  let client = null;
+  let isConnected = false;
+  let songs = [];   // array of song objects: {id, judul, artis, catatan, oleh, waktu, played, timestamp}
+  let clientId = 'jemaat_' + Math.random().toString(16).slice(2,10) + '_' + Date.now();
+  let currentRole = 'jemaat';
+  let isHostUnlocked = false;
 
-// === PENYIMPANAN ===
-const KEY = 'worship_data_v1';
+  // ============================================================
+  // DOM
+  // ============================================================
+  const $ = id => document.getElementById(id);
+  const connStatus = $('connStatus');
+  const tabJemaat = $('tabJemaat');
+  const tabHost = $('tabHost');
+  const panelJemaat = $('panelJemaat');
+  const panelHost = $('panelHost');
+  const jemaatNama = $('jemaatNama');
+  const jemaatJudul = $('jemaatJudul');
+  const jemaatArtis = $('jemaatArtis');
+  const jemaatCatatan = $('jemaatCatatan');
+  const btnRequest = $('btnRequest');
+  const jemaatList = $('jemaatList');
+  const jemaatCount = $('jemaatCount');
+  const hostGate = $('hostGate');
+  const hostContent = $('hostContent');
+  const hostCodeInput = $('hostCode');
+  const btnUnlockHost = $('btnUnlockHost');
+  const hostList = $('hostList');
+  const hostCount = $('hostCount');
+  const btnResetAll = $('btnResetAll');
 
-function loadData() {
-  try {
-    const raw = localStorage.getItem(KEY);
-    log('loadData: ' + (raw ? raw.length + ' chars' : 'kosong'));
-    return raw ? JSON.parse(raw) : [];
-  } catch (e) {
-    log('ERROR loadData: ' + e.message);
-    return [];
+  // ============================================================
+  // UTIL
+  // ============================================================
+  function toast(msg, type='info'){
+    const t = document.createElement('div');
+    t.className = 'toast ' + type;
+    t.textContent = msg;
+    $('toasts').appendChild(t);
+    setTimeout(() => { t.style.opacity='0'; t.style.transform='translateX(30px)'; t.style.transition='0.3s'; setTimeout(()=>t.remove(), 300); }, 3000);
   }
-}
 
-function saveData(data) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(data));
-    log('saveData: ' + data.length + ' item tersimpan');
-  } catch (e) {
-    log('ERROR saveData: ' + e.message);
-  }
-}
-
-// === KIRIM ===
-function submitRequest() {
-  log('=== Tombol diklik ===');
-
-  const title = document.getElementById('songTitle').value.trim();
-  const artist = document.getElementById('songArtist').value.trim();
-  const note = document.getElementById('songNote').value.trim();
-
-  log('Judul: "' + title + '"');
-
-  if (!title) {
-    log('❌ Judul kosong!');
-    alert('Judul lagu wajib diisi!');
-    return;
+  function formatWaktu(ts){
+    const d = new Date(ts);
+    return d.toLocaleString('id-ID', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' });
   }
 
-  const data = loadData();
-  data.push({
-    id: Date.now() + Math.random(),
-    title: title,
-    artist: artist,
-    note: note,
-    timestamp: Date.now(),
-    status: 'pending'
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  // ============================================================
+  // RENDER LAGU (Jemaat & Host)
+  // ============================================================
+  function renderLists(){
+    // Urutkan: yang belum diputar dulu (pending), lalu played, terbaru di atas
+    const sorted = [...songs].sort((a,b) => {
+      if(a.played !== b.played) return a.played ? 1 : -1;
+      return b.timestamp - a.timestamp;
+    });
+
+    // --- Jemaat ---
+    jemaatCount.textContent = `${songs.length} lagu`;
+    if(sorted.length === 0){
+      jemaatList.innerHTML = '<div class="empty-state">Belum ada request. Jadilah yang pertama! 🎶</div>';
+    } else {
+      jemaatList.innerHTML = sorted.map(s => songCardHTML(s, false)).join('');
+    }
+
+    // --- Host ---
+    hostCount.textContent = `${songs.length} lagu`;
+    if(sorted.length === 0){
+      hostList.innerHTML = '<div class="empty-state">Belum ada request lagu.</div>';
+    } else {
+      hostList.innerHTML = sorted.map(s => songCardHTML(s, true)).join('');
+      // pasang event listener tombol host
+      hostList.querySelectorAll('[data-action]').forEach(btn => {
+        btn.addEventListener('click', () => hostAction(btn.dataset.action, btn.dataset.id));
+      });
+    }
+  }
+
+  function songCardHTML(s, isHost){
+    const statusLabel = s.played ? '✓ Sudah diputar' : '⏳ Belum diputar';
+    const statusClass = s.played ? 'status-played' : 'status-pending';
+    const cardClass = s.played ? 'song-card played' : 'song-card';
+
+    let actions = '';
+    if(isHost){
+      if(s.played){
+        actions = `
+          <button class="btn btn-small btn-success" data-action="unplay" data-id="${s.id}">↩️ Tandai Belum</button>
+          <button class="btn btn-small btn-danger" data-action="delete" data-id="${s.id}">🗑️ Hapus</button>
+        `;
+      } else {
+        actions = `
+          <button class="btn btn-small btn-success" data-action="play" data-id="${s.id}">✅ Tandai Sudah Diputar</button>
+          <button class="btn btn-small btn-danger" data-action="delete" data-id="${s.id}">🗑️ Hapus</button>
+        `;
+      }
+    }
+
+    return `
+      <div class="${cardClass}" data-id="${s.id}">
+        <div class="song-top">
+          <div>
+            <div class="song-title">${escapeHtml(s.judul)}</div>
+            <div class="song-artist">${s.artis ? escapeHtml(s.artis) : '<span style="opacity:0.5">— tanpa penyanyi —</span>'}</div>
+          </div>
+          <span class="song-status ${statusClass}">${statusLabel}</span>
+        </div>
+        ${s.catatan ? `<div style="font-size:0.85rem;color:#a0c0e0;margin-top:0.4rem;">📝 ${escapeHtml(s.catatan)}</div>` : ''}
+        <div class="song-meta">
+          <span>👤 ${escapeHtml(s.oleh || 'anonim')}</span>
+          <span>🕐 ${formatWaktu(s.timestamp)}</span>
+        </div>
+        ${actions ? `<div class="song-actions">${actions}</div>` : ''}
+      </div>
+    `;
+  }
+
+  // ============================================================
+  // AKSI HOST
+  // ============================================================
+  function hostAction(action, id){
+    const idx = songs.findIndex(s => s.id === id);
+    if(idx === -1) return;
+
+    if(action === 'play'){
+      songs[idx].played = true;
+      songs[idx].playedAt = Date.now();
+      toast(`"${songs[idx].judul}" ditandai sudah diputar ✅`, 'success');
+    } else if(action === 'unplay'){
+      songs[idx].played = false;
+      delete songs[idx].playedAt;
+      toast(`"${songs[idx].judul}" ditandai belum diputar`, 'info');
+    } else if(action === 'delete'){
+      const judul = songs[idx].judul;
+      songs.splice(idx, 1);
+      toast(`"${judul}" dihapus`, 'info');
+    }
+
+    renderLists();
+    broadcastSongs();
+  }
+
+  // ============================================================
+  // BROADCAST (publish seluruh state ke MQTT)
+  // ============================================================
+  function broadcastSongs(){
+    if(!client || !isConnected) return;
+    const payload = JSON.stringify({
+      type: 'state',
+      songs: songs,
+      from: clientId,
+      timestamp: Date.now()
+    });
+    client.publish(TOPIC_SONGS, payload, { qos:0, retain:true });
+  }
+
+  // ============================================================
+  // REQUEST BARU (dari jemaat)
+  // ============================================================
+  function requestSong(){
+    const nama = jemaatNama.value.trim() || 'anonim';
+    const judul = jemaatJudul.value.trim();
+    const artis = jemaatArtis.value.trim();
+    const catatan = jemaatCatatan.value.trim();
+
+    if(!judul){
+      toast('Judul lagu wajib diisi!', 'error');
+      jemaatJudul.focus();
+      return;
+    }
+    if(!isConnected){
+      toast('Belum terhubung ke jaringan. Tunggu sebentar.', 'error');
+      return;
+    }
+
+    const song = {
+      id: 'song_' + Date.now() + '_' + Math.random().toString(36).slice(2,7),
+      judul: judul.slice(0,120),
+      artis: artis.slice(0,80),
+      catatan: catatan.slice(0,200),
+      oleh: nama.slice(0,40),
+      waktu: new Date().toISOString(),
+      timestamp: Date.now(),
+      played: false
+    };
+
+    songs.push(song);
+    renderLists();
+    broadcastSongs();
+
+    // reset form
+    jemaatJudul.value = '';
+    jemaatArtis.value = '';
+    jemaatCatatan.value = '';
+    jemaatJudul.focus();
+
+    toast(`Request "${song.judul}" terkirim! 🎉`, 'success');
+  }
+
+  // ============================================================
+  // RESET SEMUA (host)
+  // ============================================================
+  function resetAll(){
+    if(!confirm('Yakin ingin menghapus SEMUA request lagu? Tindakan ini tidak bisa dibatalkan.')) return;
+    songs = [];
+    renderLists();
+    broadcastSongs();
+    // publish reset juga (supaya klien lain sinkron)
+    if(client && isConnected){
+      client.publish(TOPIC_RESET, JSON.stringify({ from: clientId, timestamp: Date.now() }), { qos:0 });
+    }
+    toast('Semua request lagu dihapus', 'info');
+  }
+
+  // ============================================================
+  // ROLE SWITCHING
+  // ============================================================
+  function switchRole(role){
+    currentRole = role;
+    if(role === 'jemaat'){
+      tabJemaat.classList.add('active');
+      tabHost.classList.remove('active');
+      panelJemaat.classList.remove('hidden');
+      panelHost.classList.add('hidden');
+    } else {
+      tabHost.classList.add('active');
+      tabJemaat.classList.remove('active');
+      panelHost.classList.remove('hidden');
+      panelJemaat.classList.add('hidden');
+    }
+  }
+
+  tabJemaat.addEventListener('click', () => switchRole('jemaat'));
+  tabHost.addEventListener('click', () => switchRole('host'));
+
+  // ============================================================
+  // HOST UNLOCK
+  // ============================================================
+  btnUnlockHost.addEventListener('click', () => {
+    if(hostCodeInput.value === HOST_CODE){
+      isHostUnlocked = true;
+      hostGate.style.display = 'none';
+      hostContent.style.display = 'block';
+      renderLists();
+      toast('Panel host terbuka 🎤', 'success');
+    } else {
+      toast('Kode host salah!', 'error');
+      hostCodeInput.value = '';
+      hostCodeInput.focus();
+    }
   });
-  saveData(data);
-  log('✅ Request ditambahkan. Total: ' + data.length);
+  hostCodeInput.addEventListener('keypress', e => {
+    if(e.key === 'Enter') btnUnlockHost.click();
+  });
 
-  document.getElementById('songTitle').value = '';
-  document.getElementById('songArtist').value = '';
-  document.getElementById('songNote').value = '';
+  // ============================================================
+  // RESET BUTTON
+  // ============================================================
+  btnResetAll.addEventListener('click', resetAll);
 
-  render();
-  alert('✅ Request terkirim!');
-}
+  // ============================================================
+  // REQUEST BUTTON
+  // ============================================================
+  btnRequest.addEventListener('click', requestSong);
+  jemaatJudul.addEventListener('keypress', e => { if(e.key === 'Enter') requestSong(); });
 
-// === RENDER ===
-function render() {
-  const data = loadData();
-  data.sort((a, b) => a.timestamp - b.timestamp);
-
-  const pending = data.filter(s => s.status !== 'done');
-  const done = data.filter(s => s.status === 'done');
-
-  document.getElementById('counter').textContent =
-    pending.length + ' menunggu • ' + done.length + ' selesai';
-
-  const listEl = document.getElementById('songList');
-  if (data.length === 0) {
-    listEl.innerHTML = '<div class="empty">Belum ada request</div>';
-    return;
+  // ============================================================
+  // MQTT CONNECTION
+  // ============================================================
+  function loadMqttAndConnect(){
+    if(typeof mqtt !== 'undefined'){
+      initMQTT();
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://unpkg.com/mqtt/dist/mqtt.min.js';
+    script.onload = initMQTT;
+    script.onerror = () => {
+      connStatus.textContent = 'gagal memuat MQTT';
+      toast('Gagal memuat pustaka MQTT. Periksa koneksi internet.', 'error');
+    };
+    document.head.appendChild(script);
   }
 
-  const ordered = pending.concat(done);
-  listEl.innerHTML = ordered.map(s => {
-    const title = escapeHtml(s.title);
-    const artist = s.artist ? '🎤 ' + escapeHtml(s.artist) : '';
-    const note = s.note ? ' • 💬 ' + escapeHtml(s.note) : '';
-    const time = new Date(s.timestamp).toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'});
-    const badge = s.status === 'done' ? ' ✅' : '';
-    return '<div class="song-item">' +
-      '<div class="song-title">' + title + badge + '</div>' +
-      '<div class="song-meta">' + artist + note + ' • 🕐 ' + time + '</div>' +
-    '</div>';
-  }).join('');
-}
+  function initMQTT(){
+    client = mqtt.connect(BROKER_URL, {
+      clientId: clientId,
+      clean: true,
+      reconnectPeriod: 4000,
+      connectTimeout: 10000,
+      keepalive: 60
+    });
 
-function escapeHtml(text) {
-  const div = document.createElement('div');
-  div.textContent = text;
-  return div.innerHTML;
-}
+    client.on('connect', () => {
+      isConnected = true;
+      connStatus.textContent = 'terhubung · live';
+      client.subscribe(TOPIC_SONGS, { qos:0 });
+      client.subscribe(TOPIC_RESET, { qos:0 });
+      toast('Terhubung ke jaringan global 🌍', 'success');
+    });
 
-// Auto refresh tiap 1 detik
-setInterval(render, 1000);
+    client.on('message', (topic, payload) => {
+      try {
+        if(topic === TOPIC_SONGS){
+          const data = JSON.parse(payload.toString());
+          if(data.type === 'state' && Array.isArray(data.songs)){
+            // Terima state dari klien lain; hindari loop dari diri sendiri
+            if(data.from !== clientId){
+              songs = data.songs;
+              renderLists();
+            }
+          }
+        } else if(topic === TOPIC_RESET){
+          const data = JSON.parse(payload.toString());
+          if(data.from !== clientId){
+            songs = [];
+            renderLists();
+            toast('Host mereset daftar lagu', 'info');
+          }
+        }
+      } catch(e){
+        console.warn('Pesan tidak valid:', e);
+      }
+    });
 
-log('Init selesai. Siap.');
-render();
+    client.on('error', err => {
+      console.error('MQTT error:', err);
+      isConnected = false;
+      connStatus.textContent = 'error koneksi';
+    });
+
+    client.on('close', () => {
+      isConnected = false;
+      connStatus.textContent = 'terputus';
+    });
+
+    client.on('reconnect', () => {
+      connStatus.textContent = 'menyambung ulang...';
+    });
+  }
+
+  // ============================================================
+  // INIT
+  // ============================================================
+  loadMqttAndConnect();
+  renderLists();
+})();
 </script>
 </body>
 </html>
