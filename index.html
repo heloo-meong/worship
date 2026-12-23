@@ -3,178 +3,161 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>🎵 Request Lagu Worship</title>
+<title>🎵 Request Lagu</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    font-family: 'Segoe UI', system-ui, sans-serif;
-    background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
-    min-height: 100vh; padding: 20px; color: #fff;
+    font-family: system-ui, sans-serif;
+    background: #1e3c72; color: #fff;
+    min-height: 100vh; padding: 15px;
   }
-  .container { max-width: 700px; margin: 0 auto; }
-  h1 { text-align: center; margin-bottom: 8px; font-size: 1.7rem; }
-  .subtitle { text-align: center; opacity: 0.85; margin-bottom: 20px; font-size: 0.9rem; }
-  .status {
-    padding: 10px 16px; border-radius: 10px; margin-bottom: 15px;
-    font-size: 0.85rem; font-weight: 600; text-align: center;
-    background: rgba(78,205,196,0.25); border: 1px solid #4ecdc4;
+  .container { max-width: 600px; margin: 0 auto; }
+  h1 { text-align: center; font-size: 1.5rem; margin-bottom: 15px; }
+  .debug {
+    background: #000; color: #0f0; font-family: monospace;
+    font-size: 0.75rem; padding: 10px; border-radius: 8px;
+    margin-bottom: 15px; max-height: 150px; overflow-y: auto;
+    white-space: pre-wrap; word-break: break-all;
   }
   .card {
-    background: rgba(255,255,255,0.12); border-radius: 15px; padding: 20px;
-    margin-bottom: 20px; border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.12); border-radius: 12px;
+    padding: 15px; margin-bottom: 15px;
   }
   input, textarea, button {
-    width: 100%; padding: 13px; border-radius: 8px; border: none;
-    font-size: 1rem; margin-bottom: 10px; font-family: inherit;
+    width: 100%; padding: 12px; border-radius: 8px; border: none;
+    font-size: 1rem; margin-bottom: 8px; font-family: inherit;
   }
-  input, textarea { background: rgba(255,255,255,0.92); color: #333; }
-  button {
-    background: #ff6b6b; color: #fff; cursor: pointer;
-    font-weight: 700; transition: 0.3s;
-  }
-  button:hover:not(:disabled) { background: #ff5252; transform: translateY(-2px); }
-  button:disabled { opacity: 0.6; cursor: not-allowed; }
+  input, textarea { background: #fff; color: #333; }
+  button { background: #ff6b6b; color: #fff; font-weight: 700; cursor: pointer; }
+  button:active { background: #ff5252; }
   .song-item {
-    background: rgba(255,255,255,0.12); padding: 14px;
-    border-radius: 10px; margin-bottom: 10px;
-    animation: slideIn 0.3s ease;
+    background: rgba(255,255,255,0.15); padding: 12px;
+    border-radius: 8px; margin-bottom: 8px;
   }
-  @keyframes slideIn {
-    from { opacity: 0; transform: translateY(-10px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-  .song-title { font-weight: 700; font-size: 1.05rem; }
-  .song-meta { font-size: 0.85rem; opacity: 0.85; margin-top: 4px; }
-  .badge {
-    display: inline-block; background: #ffd93d; color: #333;
-    padding: 3px 10px; border-radius: 20px; font-size: 0.72rem;
-    font-weight: 700; margin-left: 8px;
-  }
-  .badge-done { background: #4ecdc4; color: #fff; }
-  .counter { text-align: center; font-size: 0.9rem; opacity: 0.85; margin-bottom: 15px; }
-  .empty { text-align: center; opacity: 0.6; padding: 30px; }
-  .toast {
-    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
-    background: #4ecdc4; color: #fff; padding: 12px 24px; border-radius: 30px;
-    font-weight: 600; opacity: 0; transition: 0.3s; pointer-events: none;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.3); z-index: 100;
-  }
-  .toast.show { opacity: 1; bottom: 30px; }
+  .song-title { font-weight: 700; }
+  .song-meta { font-size: 0.8rem; opacity: 0.85; margin-top: 4px; }
+  .counter { text-align: center; font-size: 0.9rem; margin-bottom: 10px; }
+  .empty { text-align: center; opacity: 0.6; padding: 20px; }
 </style>
 </head>
 <body>
 <div class="container">
-  <h1>🎵 Request Lagu Worship</h1>
-  <p class="subtitle">Kirim lagu pujian & penyembahan favoritmu</p>
+  <h1>🎵 Request Lagu</h1>
 
-  <div class="status">✅ Tersambung (mode lokal — sinkron dengan tab host di browser yang sama)</div>
+  <div class="debug" id="debug">Memulai...</div>
 
   <div class="card">
     <input id="songTitle" placeholder="Judul Lagu *" maxlength="100">
-    <input id="songArtist" placeholder="Penyanyi / Pencipta" maxlength="80">
+    <input id="songArtist" placeholder="Penyanyi (opsional)" maxlength="80">
     <textarea id="songNote" rows="2" placeholder="Catatan (opsional)" maxlength="150"></textarea>
-    <button id="submitBtn" onclick="submitRequest()">🎤 Kirim Request</button>
+    <button onclick="submitRequest()">🎤 Kirim Request</button>
   </div>
 
   <div class="counter" id="counter">Memuat...</div>
   <div id="songList"></div>
 </div>
 
-<div class="toast" id="toast"></div>
-
 <script>
+// === LOG KE LAYAR ===
+const debugEl = document.getElementById('debug');
+let debugLines = [];
+function log(msg) {
+  const time = new Date().toLocaleTimeString('id-ID');
+  debugLines.push(`[${time}] ${msg}`);
+  if (debugLines.length > 20) debugLines.shift();
+  debugEl.textContent = debugLines.join('\n');
+}
+
+log('Script mulai');
+
 // === PENYIMPANAN ===
-const STORAGE_KEY = 'worship_requests_v1';
-let channel = null;
+const KEY = 'worship_data_v1';
 
 function loadData() {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
-  } catch { return []; }
+    const raw = localStorage.getItem(KEY);
+    log('loadData: ' + (raw ? raw.length + ' chars' : 'kosong'));
+    return raw ? JSON.parse(raw) : [];
+  } catch (e) {
+    log('ERROR loadData: ' + e.message);
+    return [];
+  }
 }
 
 function saveData(data) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-  // Broadcast ke tab lain di browser yang sama
-  if (channel) channel.postMessage({ type: 'update', data });
+  try {
+    localStorage.setItem(KEY, JSON.stringify(data));
+    log('saveData: ' + data.length + ' item tersimpan');
+  } catch (e) {
+    log('ERROR saveData: ' + e.message);
+  }
 }
 
-// === BROADCAST CHANNEL (sinkron antar tab) ===
-if ('BroadcastChannel' in window) {
-  channel = new BroadcastChannel('worship_requests_channel');
-  channel.onmessage = (e) => {
-    if (e.data.type === 'update') render(e.data.data);
-  };
-}
-
-// Sinkron dengan tab lain via localStorage event (fallback)
-window.addEventListener('storage', (e) => {
-  if (e.key === STORAGE_KEY) render(loadData());
-});
-
-// === KIRIM REQUEST ===
+// === KIRIM ===
 function submitRequest() {
+  log('=== Tombol diklik ===');
+
   const title = document.getElementById('songTitle').value.trim();
   const artist = document.getElementById('songArtist').value.trim();
   const note = document.getElementById('songNote').value.trim();
 
-  if (!title) { showToast('⚠️ Judul lagu wajib diisi!', '#e74c3c'); return; }
+  log('Judul: "' + title + '"');
+
+  if (!title) {
+    log('❌ Judul kosong!');
+    alert('Judul lagu wajib diisi!');
+    return;
+  }
 
   const data = loadData();
   data.push({
     id: Date.now() + Math.random(),
-    title, artist, note,
+    title: title,
+    artist: artist,
+    note: note,
     timestamp: Date.now(),
     status: 'pending'
   });
   saveData(data);
-  render(data);
+  log('✅ Request ditambahkan. Total: ' + data.length);
 
   document.getElementById('songTitle').value = '';
   document.getElementById('songArtist').value = '';
   document.getElementById('songNote').value = '';
-  showToast('✅ Request terkirim!');
+
+  render();
+  alert('✅ Request terkirim!');
 }
 
 // === RENDER ===
-function render(data) {
-  const list = data || loadData();
-  list.sort((a, b) => a.timestamp - b.timestamp);
+function render() {
+  const data = loadData();
+  data.sort((a, b) => a.timestamp - b.timestamp);
 
-  const pending = list.filter(s => s.status !== 'done');
-  const done = list.filter(s => s.status === 'done');
+  const pending = data.filter(s => s.status !== 'done');
+  const done = data.filter(s => s.status === 'done');
 
   document.getElementById('counter').textContent =
-    `${pending.length} menunggu • ${done.length} sudah dinyanyikan`;
+    pending.length + ' menunggu • ' + done.length + ' selesai';
 
   const listEl = document.getElementById('songList');
-  if (list.length === 0) {
-    listEl.innerHTML = '<div class="empty">Belum ada request. Jadilah yang pertama! 🎶</div>';
+  if (data.length === 0) {
+    listEl.innerHTML = '<div class="empty">Belum ada request</div>';
     return;
   }
 
-  const ordered = [...pending, ...done];
-  listEl.innerHTML = ordered.map(s => `
-    <div class="song-item">
-      <div class="song-title">
-        ${escapeHtml(s.title)}
-        ${s.status === 'done' ? '<span class="badge badge-done">✅ Sudah</span>' : ''}
-      </div>
-      <div class="song-meta">
-        ${s.artist ? '🎤 ' + escapeHtml(s.artist) : ''}
-        ${s.note ? ' • 💬 ' + escapeHtml(s.note) : ''}
-        • 🕐 ${new Date(s.timestamp).toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'})}
-      </div>
-    </div>
-  `).join('');
-}
-
-function showToast(msg, color = '#4ecdc4') {
-  const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.style.background = color;
-  t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 2500);
+  const ordered = pending.concat(done);
+  listEl.innerHTML = ordered.map(s => {
+    const title = escapeHtml(s.title);
+    const artist = s.artist ? '🎤 ' + escapeHtml(s.artist) : '';
+    const note = s.note ? ' • 💬 ' + escapeHtml(s.note) : '';
+    const time = new Date(s.timestamp).toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'});
+    const badge = s.status === 'done' ? ' ✅' : '';
+    return '<div class="song-item">' +
+      '<div class="song-title">' + title + badge + '</div>' +
+      '<div class="song-meta">' + artist + note + ' • 🕐 ' + time + '</div>' +
+    '</div>';
+  }).join('');
 }
 
 function escapeHtml(text) {
@@ -183,11 +166,11 @@ function escapeHtml(text) {
   return div.innerHTML;
 }
 
-// Auto-refresh tiap 1 detik (jaga-jaga kalau BroadcastChannel tidak jalan)
-setInterval(() => render(loadData()), 1000);
+// Auto refresh tiap 1 detik
+setInterval(render, 1000);
 
-// Init
-render(loadData());
+log('Init selesai. Siap.');
+render();
 </script>
 </body>
 </html>
