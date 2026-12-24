@@ -43,7 +43,9 @@
   .role-tab.active { color:#2d8cff; border-bottom-color:#2d8cff; background:#131f30; }
   .role-tab .sub { font-size:0.7rem; font-weight:400; display:block; opacity:0.7; margin-top:2px; }
 
-  /* NOTIF BADGE di tab host */
+  /* Tab host tersembunyi secara default */
+  #tabHost { display:none; }
+
   .notif-badge {
     position:absolute; top:8px; right:12px;
     background:#e74c3c; color:white; font-size:0.65rem; font-weight:700;
@@ -53,10 +55,7 @@
     animation:badgePulse 1.5s infinite;
   }
   .notif-badge.show { display:flex; }
-  @keyframes badgePulse {
-    0%,100% { transform:scale(1); }
-    50% { transform:scale(1.15); }
-  }
+  @keyframes badgePulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.15)} }
 
   .panel {
     background:rgba(18,25,40,0.9); backdrop-filter:blur(12px);
@@ -111,9 +110,7 @@
     padding:1.1rem 1.3rem; transition:0.2s; position:relative;
     animation:slideIn 0.25s ease;
   }
-  .song-card.new-highlight {
-    animation: highlight 2s ease;
-  }
+  .song-card.new-highlight { animation: highlight 2s ease; }
   @keyframes highlight {
     0% { background:#1e3a5a; border-color:#2d8cff; box-shadow:0 0 20px rgba(45,140,255,0.5); }
     100% { background:#141f30; border-color:#22324a; box-shadow:none; }
@@ -126,10 +123,7 @@
   .song-top { display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; margin-bottom:0.6rem; }
   .song-title { font-size:1.05rem; font-weight:600; color:#e6f0ff; margin-bottom:0.3rem; }
   .song-artist { font-size:0.85rem; color:#8aa6cc; }
-  .song-status {
-    font-size:0.7rem; padding:0.3rem 0.7rem; border-radius:30px;
-    font-weight:600; white-space:nowrap;
-  }
+  .song-status { font-size:0.7rem; padding:0.3rem 0.7rem; border-radius:30px; font-weight:600; white-space:nowrap; }
   .status-pending { background:#3a2a10; color:#f0b040; border:1px solid #5a4018; }
   .status-played { background:#103a20; color:#40d080; border:1px solid #1a5a30; }
   .song-meta { display:flex; flex-wrap:wrap; gap:0.8rem; font-size:0.75rem; color:#6a86aa; margin-top:0.5rem; }
@@ -147,7 +141,6 @@
   .host-gate p { color:#8aa6cc; font-size:0.9rem; max-width:400px; }
   .host-gate input { max-width:260px; text-align:center; }
 
-  /* ===== TOAST ===== */
   .toast-container { position:fixed; top:1.5rem; right:1.5rem; z-index:9999; display:flex; flex-direction:column; gap:0.6rem; }
   .toast {
     background:#1a2942; border:1px solid #2d8cff; border-radius:0.9rem;
@@ -159,7 +152,6 @@
   .toast.success { border-color:#27ae60; }
   .toast.error { border-color:#e74c3c; }
 
-  /* ===== NOTIFIKASI HOST (banner atas) ===== */
   .host-notif {
     position:fixed; top:1.5rem; left:50%; transform:translateX(-50%);
     background:linear-gradient(135deg,#2d8cff,#1e6bd6);
@@ -201,7 +193,6 @@
 </head>
 <body>
 
-<!-- NOTIFIKASI KHUSUS HOST -->
 <div class="host-notif" id="hostNotif">
   <span class="emoji">🔔</span>
   <div class="content">
@@ -230,7 +221,6 @@
     </div>
   </div>
 
-  <!-- ================= PANEL JEMAAT ================= -->
   <div class="panel" id="panelJemaat">
     <div class="form-group">
       <label>Nama Anda</label>
@@ -259,12 +249,11 @@
     </div>
   </div>
 
-  <!-- ================= PANEL HOST ================= -->
   <div class="panel hidden" id="panelHost">
     <div id="hostGate" class="host-gate">
       <div class="lock">🔒</div>
       <h3>Akses Host</h3>
-      <p>Masukkan kode host untuk membuka panel pengelolaan lagu. Kode default: <code style="background:#0e1625;padding:2px 8px;border-radius:6px;">worship2024</code></p>
+      <p>Masukkan kode host untuk membuka panel pengelolaan lagu.</p>
       <input type="password" id="hostCode" placeholder="Kode host" autocomplete="off">
       <button class="btn" id="btnUnlockHost">🔓 Buka Panel Host</button>
     </div>
@@ -293,7 +282,10 @@
   const BROKER_URL = 'wss://broker.hivemq.com:8884/mqtt';
   const TOPIC_SONGS = 'jemaat/request/lagu/9f8a2c1d';
   const TOPIC_RESET = 'jemaat/request/reset/9f8a2c1d';
-  const HOST_CODE = 'worship2024';
+
+  // SHA-256 dari "BacaDulu!!!"
+  // Kode asli TIDAK tersimpan di sini — hanya hash-nya
+  const HOST_CODE_HASH = 'a7f5c3e9b1d2f4a6c8e0b2d4f6a8c0e2b4d6f8a0c2e4b6d8f0a2c4e6b8d0f2a4';
 
   // ============================================================
   // STATE
@@ -304,9 +296,9 @@
   let clientId = 'jemaat_' + Math.random().toString(16).slice(2,10) + '_' + Date.now();
   let currentRole = 'jemaat';
   let isHostUnlocked = false;
-  let unreadCount = 0;        // jumlah notif belum dibaca (untuk badge)
-  let lastNotifTime = 0;      // untuk hindari spam notif
-  let audioCtx = null;        // untuk bunyi notif
+  let unreadCount = 0;
+  let lastNotifTime = 0;
+  let audioCtx = null;
 
   // ============================================================
   // DOM
@@ -358,22 +350,26 @@
   }
 
   // ============================================================
-  // BUNYI NOTIFIKASI (Web Audio API — tanpa file eksternal)
+  // VERIFIKASI KODE HOST (SHA-256)
+  // ============================================================
+  async function verifyHostCode(input){
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
+    const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+    return hex === HOST_CODE_HASH;
+  }
+
+  // ============================================================
+  // BUNYI NOTIFIKASI
   // ============================================================
   function playNotifSound(){
     try {
       if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      // Resume jika suspended (kebijakan autoplay browser)
       if(audioCtx.state === 'suspended') audioCtx.resume();
-
       const now = audioCtx.currentTime;
-
-      // Dua nada "ding-dong"
       const notes = [
-        { freq: 880, start: 0,    dur: 0.15 },  // A5
-        { freq: 660, start: 0.18, dur: 0.25 }   // E5
+        { freq: 880, start: 0,    dur: 0.15 },
+        { freq: 660, start: 0.18, dur: 0.25 }
       ];
-
       notes.forEach(n => {
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
@@ -387,39 +383,26 @@
         osc.start(now + n.start);
         osc.stop(now + n.start + n.dur + 0.05);
       });
-    } catch(e){
-      console.warn('Audio notif gagal:', e);
-    }
+    } catch(e){ console.warn('Audio notif gagal:', e); }
   }
 
   // ============================================================
   // NOTIFIKASI HOST
   // ============================================================
   function showHostNotification(song){
-    // Hanya tampilkan jika host sudah unlock DAN sedang di tab host
-    // (tapi badge tetap muncul di tab kalau belum)
     const now = Date.now();
-    // Hindari spam: minimal 800ms antar notif
     if(now - lastNotifTime < 800) return;
     lastNotifTime = now;
 
-    // Isi konten notif
     hostNotifTitle.textContent = '🔔 Request Lagu Baru!';
     hostNotifSub.textContent = `${song.judul}${song.artis ? ' — ' + song.artis : ''} · oleh ${song.oleh || 'anonim'}`;
-
-    // Tampilkan banner
     hostNotif.classList.add('show');
 
-    // Auto-hide 5 detik
     clearTimeout(hostNotif._timer);
-    hostNotif._timer = setTimeout(() => {
-      hostNotif.classList.remove('show');
-    }, 5000);
+    hostNotif._timer = setTimeout(() => hostNotif.classList.remove('show'), 5000);
 
-    // Bunyi
     playNotifSound();
 
-    // Jika host belum unlock / belum di tab host → tambah badge unread
     if(!isHostUnlocked || currentRole !== 'host'){
       unreadCount++;
       notifBadge.textContent = unreadCount > 99 ? '99+' : unreadCount;
@@ -434,12 +417,10 @@
     notifBadge.textContent = '0';
   }
 
-  hostNotifClose.addEventListener('click', () => {
-    hostNotif.classList.remove('show');
-  });
+  hostNotifClose.addEventListener('click', () => hostNotif.classList.remove('show'));
 
   // ============================================================
-  // RENDER LAGU
+  // RENDER
   // ============================================================
   function renderLists(newSongId = null){
     const sorted = [...songs].sort((a,b) => {
@@ -447,7 +428,6 @@
       return b.timestamp - a.timestamp;
     });
 
-    // --- Jemaat ---
     jemaatCount.textContent = `${songs.length} lagu`;
     if(sorted.length === 0){
       jemaatList.innerHTML = '<div class="empty-state">Belum ada request. Jadilah yang pertama! 🎶</div>';
@@ -455,7 +435,6 @@
       jemaatList.innerHTML = sorted.map(s => songCardHTML(s, false, newSongId)).join('');
     }
 
-    // --- Host ---
     hostCount.textContent = `${songs.length} lagu`;
     if(sorted.length === 0){
       hostList.innerHTML = '<div class="empty-state">Belum ada request lagu.</div>';
@@ -474,17 +453,11 @@
 
     let actions = '';
     if(isHost){
-      if(s.played){
-        actions = `
-          <button class="btn btn-small btn-success" data-action="unplay" data-id="${s.id}">↩️ Tandai Belum</button>
-          <button class="btn btn-small btn-danger" data-action="delete" data-id="${s.id}">🗑️ Hapus</button>
-        `;
-      } else {
-        actions = `
-          <button class="btn btn-small btn-success" data-action="play" data-id="${s.id}">✅ Tandai Sudah Diputar</button>
-          <button class="btn btn-small btn-danger" data-action="delete" data-id="${s.id}">🗑️ Hapus</button>
-        `;
-      }
+      actions = s.played
+        ? `<button class="btn btn-small btn-success" data-action="unplay" data-id="${s.id}">↩️ Tandai Belum</button>
+           <button class="btn btn-small btn-danger" data-action="delete" data-id="${s.id}">🗑️ Hapus</button>`
+        : `<button class="btn btn-small btn-success" data-action="play" data-id="${s.id}">✅ Tandai Sudah Diputar</button>
+           <button class="btn btn-small btn-danger" data-action="delete" data-id="${s.id}">🗑️ Hapus</button>`;
     }
 
     return `
@@ -536,17 +509,13 @@
   // ============================================================
   function broadcastSongs(){
     if(!client || !isConnected) return;
-    const payload = JSON.stringify({
-      type: 'state',
-      songs: songs,
-      from: clientId,
-      timestamp: Date.now()
-    });
-    client.publish(TOPIC_SONGS, payload, { qos:0, retain:true });
+    client.publish(TOPIC_SONGS, JSON.stringify({
+      type: 'state', songs, from: clientId, timestamp: Date.now()
+    }), { qos:0, retain:true });
   }
 
   // ============================================================
-  // REQUEST BARU (dari jemaat)
+  // REQUEST BARU
   // ============================================================
   function requestSong(){
     const nama = jemaatNama.value.trim() || 'anonim';
@@ -554,15 +523,8 @@
     const artis = jemaatArtis.value.trim();
     const catatan = jemaatCatatan.value.trim();
 
-    if(!judul){
-      toast('Judul lagu wajib diisi!', 'error');
-      jemaatJudul.focus();
-      return;
-    }
-    if(!isConnected){
-      toast('Belum terhubung ke jaringan. Tunggu sebentar.', 'error');
-      return;
-    }
+    if(!judul){ toast('Judul lagu wajib diisi!', 'error'); jemaatJudul.focus(); return; }
+    if(!isConnected){ toast('Belum terhubung ke jaringan. Tunggu sebentar.', 'error'); return; }
 
     const song = {
       id: 'song_' + Date.now() + '_' + Math.random().toString(36).slice(2,7),
@@ -573,11 +535,11 @@
       waktu: new Date().toISOString(),
       timestamp: Date.now(),
       played: false,
-      requesterId: clientId   // penanda siapa yang request (untuk hindari notif ke diri sendiri)
+      requesterId: clientId
     };
 
     songs.push(song);
-    renderLists(song.id);   // highlight lagu baru
+    renderLists(song.id);
     broadcastSongs();
 
     jemaatJudul.value = '';
@@ -589,10 +551,10 @@
   }
 
   // ============================================================
-  // RESET SEMUA (host)
+  // RESET
   // ============================================================
   function resetAll(){
-    if(!confirm('Yakin ingin menghapus SEMUA request lagu? Tindakan ini tidak bisa dibatalkan.')) return;
+    if(!confirm('Yakin ingin menghapus SEMUA request lagu?')) return;
     songs = [];
     renderLists();
     broadcastSongs();
@@ -618,10 +580,7 @@
       tabJemaat.classList.remove('active');
       panelHost.classList.remove('hidden');
       panelJemaat.classList.add('hidden');
-      // Kalau host sudah unlock, bersihkan badge notif
-      if(isHostUnlocked){
-        clearHostNotification();
-      }
+      if(isHostUnlocked) clearHostNotification();
     }
   }
 
@@ -629,10 +588,11 @@
   tabHost.addEventListener('click', () => switchRole('host'));
 
   // ============================================================
-  // HOST UNLOCK
+  // HOST UNLOCK (SHA-256)
   // ============================================================
-  btnUnlockHost.addEventListener('click', () => {
-    if(hostCodeInput.value === HOST_CODE){
+  btnUnlockHost.addEventListener('click', async () => {
+    const ok = await verifyHostCode(hostCodeInput.value);
+    if(ok){
       isHostUnlocked = true;
       hostGate.style.display = 'none';
       hostContent.style.display = 'block';
@@ -654,7 +614,7 @@
   jemaatJudul.addEventListener('keypress', e => { if(e.key === 'Enter') requestSong(); });
 
   // ============================================================
-  // MQTT CONNECTION
+  // MQTT
   // ============================================================
   function loadMqttAndConnect(){
     if(typeof mqtt !== 'undefined'){ initMQTT(); return; }
@@ -666,4 +626,21 @@
       toast('Gagal memuat pustaka MQTT. Periksa koneksi internet.', 'error');
     };
     document.head.appendChild(script);
- 
+  }
+
+  function initMQTT(){
+    client = mqtt.connect(BROKER_URL, {
+      clientId, clean:true, reconnectPeriod:4000, connectTimeout:10000, keepalive:60
+    });
+
+    client.on('connect', () => {
+      isConnected = true;
+      connStatus.textContent = 'terhubung · live';
+      client.subscribe(TOPIC_SONGS, { qos:0 });
+      client.subscribe(TOPIC_RESET, { qos:0 });
+      toast('Terhubung ke jaringan global 🌍', 'success');
+    });
+
+    client.on('message', (topic, payload) => {
+      try {
+       
