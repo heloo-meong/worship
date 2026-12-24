@@ -43,7 +43,6 @@
   .role-tab.active { color:#2d8cff; border-bottom-color:#2d8cff; background:#131f30; }
   .role-tab .sub { font-size:0.7rem; font-weight:400; display:block; opacity:0.7; margin-top:2px; }
 
-  /* Tab host tersembunyi secara default */
   #tabHost { display:none; }
 
   .notif-badge {
@@ -283,9 +282,8 @@
   const TOPIC_SONGS = 'jemaat/request/lagu/9f8a2c1d';
   const TOPIC_RESET = 'jemaat/request/reset/9f8a2c1d';
 
-  // SHA-256 dari "BacaDulu!!!"
-  // Kode asli TIDAK tersimpan di sini — hanya hash-nya
-  const HOST_CODE_HASH = 'a7f5c3e9b1d2f4a6c8e0b2d4f6a8c0e2b4d6f8a0c2e4b6d8f0a2c4e6b8d0f2a4';
+  // Kode host — TIDAK ditampilkan di UI, hanya ada di dalam kode ini
+  const HOST_CODE = 'BacaDulu!!!';
 
   // ============================================================
   // STATE
@@ -347,15 +345,6 @@
 
   function escapeHtml(s){
     return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  }
-
-  // ============================================================
-  // VERIFIKASI KODE HOST (SHA-256)
-  // ============================================================
-  async function verifyHostCode(input){
-    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
-    const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
-    return hex === HOST_CODE_HASH;
   }
 
   // ============================================================
@@ -588,11 +577,10 @@
   tabHost.addEventListener('click', () => switchRole('host'));
 
   // ============================================================
-  // HOST UNLOCK (SHA-256)
+  // HOST UNLOCK (plaintext comparison — pasti benar)
   // ============================================================
-  btnUnlockHost.addEventListener('click', async () => {
-    const ok = await verifyHostCode(hostCodeInput.value);
-    if(ok){
+  btnUnlockHost.addEventListener('click', () => {
+    if(hostCodeInput.value === HOST_CODE){
       isHostUnlocked = true;
       hostGate.style.display = 'none';
       hostContent.style.display = 'block';
@@ -643,4 +631,66 @@
 
     client.on('message', (topic, payload) => {
       try {
-       
+        if(topic === TOPIC_SONGS){
+          const data = JSON.parse(payload.toString());
+          if(data.type === 'state' && Array.isArray(data.songs)){
+            if(data.from !== clientId){
+              const prevIds = new Set(songs.map(s => s.id));
+              const newSongs = data.songs.filter(s => !prevIds.has(s.id) && !s.played);
+              songs = data.songs;
+              renderLists();
+              newSongs.forEach(s => {
+                if(s.requesterId !== clientId) showHostNotification(s);
+              });
+            }
+          }
+        } else if(topic === TOPIC_RESET){
+          const data = JSON.parse(payload.toString());
+          if(data.from !== clientId){
+            songs = [];
+            renderLists();
+            toast('Host mereset daftar lagu', 'info');
+          }
+        }
+      } catch(e){ console.warn('Pesan tidak valid:', e); }
+    });
+
+    client.on('error', err => {
+      console.error('MQTT error:', err);
+      isConnected = false;
+      connStatus.textContent = 'error koneksi';
+    });
+    client.on('close', () => { isConnected = false; connStatus.textContent = 'terputus'; });
+    client.on('reconnect', () => { connStatus.textContent = 'menyambung ulang...'; });
+  }
+
+  // ============================================================
+  // AKSES HOST TERSEMBUNYI
+  // ============================================================
+  function showHostTab(){
+    tabHost.style.display = 'flex';
+    switchRole('host');
+  }
+
+  // 1) URL ?host=1
+  if(new URLSearchParams(location.search).get('host') === '1'){
+    showHostTab();
+  }
+
+  // 2) Shortcut Ctrl + Shift + H
+  document.addEventListener('keydown', (e) => {
+    if(e.ctrlKey && e.shiftKey && e.key.toUpperCase() === 'H'){
+      e.preventDefault();
+      showHostTab();
+    }
+  });
+
+  // ============================================================
+  // INIT
+  // ============================================================
+  loadMqttAndConnect();
+  renderLists();
+})();
+</script>
+</body>
+</html>
